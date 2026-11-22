@@ -1,0 +1,6 @@
+
+arecord -D default -f S16_LE -r 16000 -c 1 -d 5 test.wav
+
+curl -X POST "http://192.168.4.6:5500/speak_local" -H "Content-Type: application/json" -d '{"text": "Die Temperatur im Wohnzimmer beträgt 21 Grad.", "volume": 2.5}'
+
+curl -X POST "http://192.168.4.6:5500/synthesize" -H "Content-Type: application/json" -d '{"text": "Die Temperatur im Wohnzimmer beträgt 21 Grad.", "volume": 2.5}' --output test-voice.wav
