@@ -1,5 +1,6 @@
 import logging
 import os
+import sys
 from wsgiref import headers
 from mdurl import URL
 import psutil
@@ -9,10 +10,21 @@ import json
 
 URL_SPEAK = os.getenv('EXTERNAL_SERVICE_URL', 'http://192.168.4.6:5500/speak_local')
 
+
+##    stream=sys.stdout,
+##        force=True
+
 # The headers specify that you are sending JSON data
 headers = {
     "Content-Type": "application/json"
 }
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    stream=sys.stdout,
+    force=True
+)
 
 class CoreUtils:
     def __init__(self):
@@ -20,23 +32,7 @@ class CoreUtils:
 
     @staticmethod
     def getLogger(name):
-        logger = logging.getLogger(name)
-        logger.setLevel(logging.DEBUG)
-
-        # CHECK if logger already has handlers before adding a new one
-        if not logger.handlers: 
-            # create console handler with a higher log level
-            ch = logging.StreamHandler()
-            ch.setLevel(logging.DEBUG)
-            
-            # create formatter and add it to the handlers
-            formatter = logging.Formatter('%(asctime)s - %(name)s - %(message)s')
-            ch.setFormatter(formatter)
-            
-            # add the handler to the logger
-            logger.addHandler(ch)
-            
-        return logger
+        return logging.getLogger(name)
 
     @staticmethod
     def get_lan_ip():

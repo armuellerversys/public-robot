@@ -1,1 +1,0 @@
-rpicam-jpeg --output test.jpg

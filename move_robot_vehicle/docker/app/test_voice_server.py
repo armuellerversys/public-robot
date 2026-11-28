@@ -7,7 +7,7 @@ from core_utils import CoreUtils
 URL_SPEAK = "http://192.168.4.6:5500/speak_local"
 
 # The text you want the voice server to speak
-utterance_text = "Hallo albrecht, mein name ist K6, wie geht es dir heute?"
+utterance_text = "Hallo albrecht, mein name ist Alexa, wie geht es dir heute?"
 
 logger = CoreUtils.getLogger("test voice server")
 # Create the data payload as a dictionary

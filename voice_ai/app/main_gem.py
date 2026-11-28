@@ -5,10 +5,12 @@ import numpy as np
 import sounddevice as sd
 from openwakeword.model import Model as WakeWordModel
 from faster_whisper.vad import get_vad_model
-from clients.tts_client import TTSClient
 from config import Config
+from clients.tts_client import TTSClient
+from clients.sound_client import SoundClient
 from stt.whisper_stt import WhisperSTT
 from commands.router import CommandRouter
+
 
 # --- Configuration ---
 DEVICE_NAME = os.getenv("AUDIO_DEVICE", "usb_mic")
@@ -24,7 +26,7 @@ SPEAKER_DEVICE = os.getenv("SPEAKER_DEVICE", "usb_speaker")
 # Silero VAD & Recording Timing (1 frame = 80 ms -> 12.5 frames/sec)
 VAD_SPEECH_THRESHOLD = 0.5      # Probability [0.0 - 1.0]; raise to 0.65 in noisy rooms
 SILENCE_TIMEOUT_SEC = 1.0       # Stop recording after 1.0s of non-speech
-MAX_COMMAND_SEC = 10.0          # Safety cap on command duration
+MAX_COMMAND_SEC = 5.0          # Safety cap on command duration
 PRE_ROLL_SEC = 0.4              # Keep 400ms before wake-word trigger completes
 
 SILENCE_FRAMES_LIMIT = int(SILENCE_TIMEOUT_SEC * SAMPLE_RATE / FRAME_SAMPLES)
@@ -41,9 +43,10 @@ logger = Config.getLogger(__name__)
 
 def audio_callback(indata: np.ndarray, frames: int, time_info, status: sd.CallbackFlags) -> None:
     """High-priority PortAudio thread: push 80 ms int16 frames into queue."""
-    logger.info(f"Audio callback: time_info={time_info}, status={status}")
+    #logger.info(f"Audio callback: status={status}, queue size={audio_queue.qsize()}")
     if status:
         logger.warning(f"Warning Audio status warning: {status}")
+    #logger.info(f"Audio callback: status={status}, queue size={audio_queue.qsize()}")
     audio_queue.put(indata[:, 0].copy())
 
 
@@ -54,8 +57,9 @@ def main() -> None:
     stt = WhisperSTT()
     router = CommandRouter()
     tts = TTSClient()
+    soundClient = SoundClient()
 
-    tts.speak("Hello! ich bin dein intelligenter Assistent. Wie kann ich dir heute helfen?")
+    tts.speak("Hallo! ich bin dein intelligenter Assistent. Wie kann ich dir heute helfen?")
 
     # 2. Load faster-whisper's bundled Silero VAD ONNX model
     logger.info("Loading Silero VAD ONNX model...")
@@ -103,6 +107,7 @@ def main() -> None:
                     if score >= WAKEWORD_THRESHOLD:
                         logger.info(f"\n[3/4] Wake word detected! (score={score:.2f}) Recording command...")
                         state = STATE_RECORDING
+                        soundClient.play_wav("beep-04.wav")
                         command_frames = list(pre_roll_buffer)
                         vad_remainder = np.array([], dtype=np.float32)
                         speech_started = False
@@ -115,7 +120,7 @@ def main() -> None:
                 elif state == STATE_RECORDING:
                     command_frames.append(frame)
 
-                    logger.info(f"[6/7] Recording command... (frames={len(command_frames)})", end="\r", flush=True)
+                    logger.info(f"[6/7] Recording command... (frames={len(command_frames)})")
 
                     # Convert 1280-sample int16 frame to float32 and slice into 512-sample windows
                     frame_f32 = frame.astype(np.float32) / 32768.0
@@ -131,7 +136,7 @@ def main() -> None:
                         if prob > max_speech_prob:
                             max_speech_prob = prob
 
-                    logger.info(f"[6/7] Recording command... (frames={len(command_frames)}, max_speech_prob={max_speech_prob:.2f})", end="\r", flush=True)
+                    logger.info(f"[6/7] Recording command... (frames={len(command_frames)}, max_speech_prob={max_speech_prob:.2f})")
 
                     if max_speech_prob >= VAD_SPEECH_THRESHOLD:
                         if not speech_started:
@@ -152,21 +157,24 @@ def main() -> None:
                         full_int16 = np.concatenate(command_frames)
                         audio_float32 = full_int16.astype(np.float32) / 32768.0
 
-                        # extract text from audio using Whisper STT
+                        # WhisperSTT: extract text from audio using Whisper STT
                         text = stt.transcribe(audio_float32)
-
-                         # Continue with your existing command router,
-                        # vehicle/camera clients and TTS.
-        
                         # -------------------------
                         # PROCESS command
                         # -------------------------
                         if text:
+                            ## Text extracted
+                            tts.speak(f"Kommando: {text}")
+                            # Continue with your existing command router,
+                            # vehicle/camera clients and TTS.     
                             command = router.process(text)
-        
-                            router.execute_command(
-                                command
-                            )
+                            logger.info(f"[8/9] Command processed: {command}")
+                            if command["intent"] != "unknown":
+                                router.execute_command(
+                                    command
+                                )
+                        else:
+                            tts.speak(f"Kein Kommando empfangen")
 
                         # Drain stale queue frames accumulated during Whisper inference
                         while not audio_queue.empty():

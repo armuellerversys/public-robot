@@ -22,6 +22,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir \
     faster-whisper \
     sounddevice \
+    soundfile \
     numpy \
     requests \
     onnxruntime \

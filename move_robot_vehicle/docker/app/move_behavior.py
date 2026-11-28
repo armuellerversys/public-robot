@@ -16,7 +16,7 @@ from oled_text import OledText
 # except Exception:
 #  pass
 
-HI_TEXT = "Hallo Albrecht, mein name ist K6"
+HI_TEXT = "Hallo Albrecht, mein name ist Alexa"
 IMAGE_TEXT = "Hallo wer bist du?"
 DT = 0.05
 TIMEOUT_IN = 100
