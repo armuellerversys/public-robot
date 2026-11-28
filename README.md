@@ -56,7 +56,7 @@ The software is deployed using Docker containers to provide functional separatio
 | - Drivetrain      |     | - WLAN Access     |     | - Hailo NPU       |
 | - Sensors         |     |   Point           |     | - Camera           |
 | - IMU             |     | - DHCP            |     | - Computer Vision |
-| - Gamepad Control |     | - OLED Server     |     | - OVOS Voice      |
+| - Gamepad Control |     | - OLED Server     |     | - Voice AI      |
 |                   |     |                   |     |                   |
 +-------------------+     +-------------------+     +-------------------+
                                 |
@@ -142,7 +142,7 @@ Examples include:
 - AI inference status
 - Face detection status
 - Camera tracking status
-- OVOS voice assistant state
+- Voice AI assistant state
 - General system messages
 
 Telemetry updates can be sent:
@@ -327,7 +327,7 @@ The system uses the Hailo software framework for:
 
 ## Voice Control
 
-The vehicle uses **OpenVoiceOS (OVOS)** for local voice interaction.
+The vehicle uses a voice AI for local voice interaction.
 
 The voice system supports:
 
@@ -404,10 +404,6 @@ Used for compatible SPI peripherals where required.
 
 # 📦 Core Software Dependencies
 
-## OpenVoiceOS
-
-[OpenVoiceOS (OVOS)](https://openvoiceos.org/?utm_source=chatgpt.com)
-
 Open-source voice assistant framework used for local speech processing and vehicle-specific voice commands.
 
 ## Hailo AI Software
@@ -453,17 +449,15 @@ Contains:
 
 ---
 
-### `ovos_docker_install`
+### `voiceAI_docker_install`
 
-Contains:
-
-- Docker deployment for OpenVoiceOS
-- OVOS service configuration
-- Vehicle-specific OVOS skills
-- Voice processing
-- Local TTS functionality
 
 **Deployment target:** `PI5-AI`
+
+Contains:
+- Speak recognition
+- Text to speak optimized for german
+- Sound server
 
 ---
 
@@ -546,9 +540,9 @@ docker logs robot_vehicle_move
 Follow logs in real time:
 
 ```bash
-docker logs --follow --tail 200 ovos_audio
-docker logs --follow --tail 200 ovos_skill_vehicle_control
-docker compose logs --since=2m --timestamps ovos_audio
+docker logs --follow --tail 200 voice_ai
+docker logs --follow --tail 200  robot_vehicle_move
+docker compose logs --since=2m --timestamps voice_ai
 ```
 
 The same can also be done through Docker Compose:
@@ -565,6 +559,8 @@ From the directory containing the `docker-compose.yml` file:
 
 ```bash
 docker compose down
+docker compose build --no-cache voice_ai
+docker compose up -d --force-recreate voice_ai
 ```
 
 Stop all running containers:
@@ -572,6 +568,10 @@ Stop all running containers:
 ```bash
 docker stop $(docker ps -q)
 ```
+Remove all images starting with "smartgic"
+
+```bash
+docker rmi $(docker images --filter=reference="smartgic/*" -q)
 
 ---
 
@@ -590,7 +590,7 @@ docker start $(docker ps -a -q)
 Open a Bash shell in an already running container:
 
 ```bash
-docker exec -it ovos_audio bash
+docker exec -it voice_ai bash
 ```
 
 Alternatively, start a temporary shell using Docker Compose:
@@ -598,7 +598,7 @@ Alternatively, start a temporary shell using Docker Compose:
 ```bash
 docker compose run --rm --no-deps \
   --entrypoint /bin/bash \
-  ovos_audio
+  vioce_ai
 ```
 
 For the vehicle container:
@@ -639,7 +639,7 @@ PI5-AI
     ├── Hailo AI Inference
     ├── Computer Vision
     ├── Camera Tracking
-    └── OVOS Voice Control
+    └── Voice Control
 ```
 
 This separation provides several advantages:
